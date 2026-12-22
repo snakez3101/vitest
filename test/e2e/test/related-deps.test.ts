@@ -270,6 +270,29 @@ test.each([
   },
 )
 
+test.each(['jsdom', 'happy-dom'])(
+  'a file imported with a query in %s runs the test that imports it',
+  async (name) => {
+    const { stderr, testTree } = await runInlineTests(
+      {
+        'src/data.txt': 'hello',
+        'a.test.js': testFile('a', `${environmentComment(name)}\nimport './src/data.txt?raw'`),
+        'b.test.js': testFile('b', environmentComment(name)),
+      },
+      { related: ['src/data.txt'] },
+    )
+
+    expect(stderr).toBe('')
+    expect(testTree()).toMatchInlineSnapshot(`
+      {
+        "a.test.js": {
+          "a": "passed",
+        },
+      }
+    `)
+  },
+)
+
 test.each([
   ['a dynamic import', `test('a', async () => { await import('./src/dep.js') })`],
   ['import.meta.glob', `import.meta.glob('./src/*.js', { eager: true })\ntest('a', () => {})`],

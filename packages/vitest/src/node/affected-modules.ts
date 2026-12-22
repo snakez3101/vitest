@@ -354,7 +354,9 @@ class ProjectGraph {
       getStaticMocks(this.environment, id, transformed),
     )
     // `deps` only has the imports, the other modules were added by plugins with `addWatchFile`
-    const imports = new Set([...(transformed.deps || []), ...(transformed.dynamicDeps || [])])
+    const imports = new Set(
+      [...(transformed.deps || []), ...(transformed.dynamicDeps || [])].map(removeImportQuery),
+    )
     const dependencies: string[] = []
     const watchedFiles: string[] = []
     let failed = false
@@ -364,7 +366,9 @@ class ProjectGraph {
       if (isMissingFile(imported) && transformed.deps?.includes(imported.url)) {
         failed = true
       } else if (imported.id && imported.file && this.resolver.isLocalSourceFile(imported.file)) {
-        ;(imports.has(imported.url) ? dependencies : watchedFiles).push(imported.id)
+        ;(imports.has(removeImportQuery(imported.url)) ? dependencies : watchedFiles).push(
+          imported.id,
+        )
       }
     })
     // `vi.importActual` loads the original without importing it
@@ -382,6 +386,11 @@ class ProjectGraph {
       failed,
     }
   }
+}
+
+// in the client environment, Vite adds `?import` to the url of a non-JS import, like `/file.txt?import&raw`
+function removeImportQuery(url: string): string {
+  return url.replace(/([?&])import(?=&|$)&?/, '$1').replace(/[?&]$/, '')
 }
 
 // in SSR, Vite keeps an import it can't resolve as is, a bare one can still be loaded by Node
